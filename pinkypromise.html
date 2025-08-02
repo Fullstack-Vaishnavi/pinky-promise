@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pinky Promise CAPTCHA</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap');
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #f0f2f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            user-select: none;
+        }
+        .captcha-container {
+            background-color: #fff;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            padding: 30px;
+            text-align: center;
+            width: 90%;
+            max-width: 500px;
+            overflow: hidden;
+        }
+        h1 {
+            margin-top: 0;
+            color: #333;
+            font-size: 24px;
+        }
+        p {
+            color: #666;
+            margin-bottom: 20px;
+        }
+        canvas {
+            cursor: none; /* Hide the default cursor over the canvas */
+            background-color: #f8f9fa;
+            border-radius: 8px;
+        }
+        .success-message {
+            display: none; /* Hidden by default */
+            padding: 40px 20px;
+        }
+        .success-message .icon {
+            font-size: 60px;
+        }
+        .success-message h2 {
+            color: #28a745;
+            font-size: 28px;
+            margin: 15px 0 5px 0;
+        }
+        .success-message p {
+            font-size: 16px;
+            color: #555;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="captcha-container">
+        <h1>Pinky Promise to Continue</h1>
+        <p>Move your hand to complete the promise.</p>
+
+        <canvas id="captchaCanvas" width="440" height="250"></canvas>
+
+        <div id="successMessage" class="success-message">
+            <div class="icon">✅</div>
+            <h2>Promise Accepted!</h2>
+            <p>You have proven your humanity. And your commitment.</p>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('captchaCanvas');
+        const ctx = canvas.getContext('2d');
+        const successMessage = document.getElementById('successMessage');
+
+        // --- NEW, IMPROVED SVG HANDS ---
+        const handSvgLeft = `<svg width="100" height="100" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M63.13,79.13H39.38c-5.52,0-10-4.48-10-10V45.17c0-5.52,4.48-10,10-10H50.8V28.08c0-5.52,4.48-10,10-10s10,4.48,10,10V52.5c0,2.76-2.24,5-5,5H63.13V79.13Z" fill="#FFD6A5" stroke="#4A4A4A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M50.8,44.17V35.17h-5c-5.52,0-10,4.48-10,10v29.38c0,5.52,4.48,10,10,10h12.33" fill="#FFD6A5" stroke="#4A4A4A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M35.8,50.17V35.17h-5c-5.52,0-10,4.48-10,10v29.38c0,5.52,4.48,10,10,10h12.33" fill="#FFD6A5" stroke="#4A4A4A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>`;
+        
+        const handSvgRight = `<svg width="100" height="100" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M36.87,79.13H60.62c5.52,0,10-4.48,10-10V45.17c0-5.52-4.48-10-10-10H49.2V28.08c0-5.52-4.48-10-10-10s-10,4.48-10,10V52.5c0,2.76,2.24,5,5,5H36.87V79.13Z" fill="#F0A8A8" stroke="#4A4A4A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M49.2,44.17V35.17h5c5.52,0,10,4.48,10,10v29.38c0,5.52-4.48,10-10,10H41.87" fill="#F0A8A8" stroke="#4A4A4A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M64.2,50.17V35.17h5c5.52,0,10,4.48,10,10v29.38c0,5.52-4.48,10-10,10H56.87" fill="#F0A8A8" stroke="#4A4A4A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>`;
+        
+        const handLeft = new Image();
+        handLeft.src = 'data:image/svg+xml;base64,' + btoa(handSvgLeft);
+
+        const handRight = new Image();
+        handRight.src = 'data:image/svg+xml;base64,' + btoa(handSvgRight);
+
+        let isVerified = false;
+        const handSize = 90; // Adjusted size for new SVGs
+
+        const target = { x: canvas.width / 4, y: canvas.height / 2 };
+        const userHand = { x: canvas.width * 0.75, y: canvas.height / 2 };
+
+        function draw() {
+            if (isVerified) return;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.beginPath();
+            ctx.setLineDash([5, 10]);
+            ctx.moveTo(target.x, target.y);
+            ctx.lineTo(userHand.x, userHand.y);
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.drawImage(handLeft, target.x - handSize / 2, target.y - handSize / 2, handSize, handSize);
+            ctx.drawImage(handRight, userHand.x - handSize / 2, userHand.y - handSize / 2, handSize, handSize);
+            requestAnimationFrame(draw);
+        }
+
+        function handleMouseMove(event) {
+            if (isVerified) return;
+            const rect = canvas.getBoundingClientRect();
+            userHand.x = event.clientX - rect.left;
+            userHand.y = event.clientY - rect.top;
+            checkVerification();
+        }
+
+        function checkVerification() {
+            const distance = Math.sqrt(Math.pow(userHand.x - target.x, 2) + Math.pow(userHand.y - target.y, 2));
+            if (distance < 30) { // Increased snap distance for bigger hands
+                isVerified = true;
+                userHand.x = target.x;
+                userHand.y = target.y;
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                ctx.drawImage(handLeft, target.x - handSize / 2, target.y - handSize / 2, handSize, handSize);
+                ctx.drawImage(handRight, userHand.x - handSize / 2, userHand.y - handSize / 2, handSize, handSize);
+                setTimeout(() => {
+                    canvas.style.display = 'none';
+                    successMessage.style.display = 'block';
+                }, 300);
+            }
+        }
+        
+        let imagesLoaded = 0;
+        function onImageLoad() {
+            imagesLoaded++;
+            if (imagesLoaded === 2) {
+                draw();
+                canvas.addEventListener('mousemove', handleMouseMove);
+            }
+        }
+        handLeft.onload = onImageLoad;
+        handRight.onload = onImageLoad;
+    </script>
+</body>
+</html>
